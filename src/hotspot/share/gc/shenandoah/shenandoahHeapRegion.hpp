@@ -292,7 +292,8 @@ private:
   HeapWord* _top;
 
   // Live data can include humongous region size.
-  Atomic<size_t> _live_data;
+  Atomic<uint32_t> _live_data_explicit;
+  Atomic<uint32_t> _live_data_implicit;
 
   // Lab allocation counters, in heap words. Their sum is bounded by region_size_words()
   // only count allocations between bottom() and top(); reset_alloc_metadata() resets them to zero whenever top is reset.
@@ -427,10 +428,10 @@ public:
   void set_live_data(size_t s);
 
   // Increase live data for newly allocated region
-  inline void increase_live_data_alloc_words(size_t s);
+  inline void increase_live_data_implicit(size_t s);
 
   // Increase live data for region scanned with GC
-  inline void increase_live_data_gc_words(size_t s);
+  inline void increase_live_data_explicit(size_t s);
 
   inline bool has_live() const;
 
@@ -441,6 +442,8 @@ public:
   // Represents the number of live words identified by most recent marking effort.  Does not include the words
   // above TAMS.
   inline size_t get_live_data_words() const;
+
+  inline size_t get_live_data_words_explicit();
 
   inline size_t get_mixed_candidate_live_data_bytes() const;
   inline size_t get_mixed_candidate_live_data_words() const;
@@ -572,8 +575,6 @@ private:
   void decrement_humongous_waste();
   void do_commit();
   void do_uncommit();
-
-  inline void internal_increase_live_data(size_t s);
 
   void set_state(RegionState to);
 };

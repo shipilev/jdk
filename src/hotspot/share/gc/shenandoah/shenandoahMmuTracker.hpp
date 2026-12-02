@@ -73,9 +73,10 @@ private:
   // Updates and logs the GC and mutator CPU utilization since the last cycle, where "msg"
   // identifies the GC cycle type.
   void update_utilization(size_t gcid, const char* msg);
-  static void fetch_cpu_times(double &gc_time, double &mutator_time);
 
 public:
+  static void fetch_cpu_times(double &gc_time, double &mutator_time);
+
   explicit ShenandoahMmuTracker();
   ~ShenandoahMmuTracker();
 

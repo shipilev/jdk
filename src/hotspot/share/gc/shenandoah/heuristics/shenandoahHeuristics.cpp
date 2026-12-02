@@ -319,12 +319,7 @@ void ShenandoahHeuristics::assert_humongous_mark_consistency(ShenandoahHeapRegio
 #endif
 
 bool ShenandoahHeuristics::trigger_footprint(const size_t used, const size_t capacity) {
-  if (ShenandoahAllocationThreshold == 0) {
-    // Trigger is disabled
-    return false;
-  }
-
-  if (ShenandoahDutyCycleLimit == 0) {
+  if (ShenandoahProactiveCPULimit == 0) {
     // Trigger is disabled
     return false;
   }
@@ -332,14 +327,13 @@ bool ShenandoahHeuristics::trigger_footprint(const size_t used, const size_t cap
   const size_t bytes_allocated = used > _bytes_used_at_end_of_gc ? used - _bytes_used_at_end_of_gc : 0;
   const size_t alloc_threshold = capacity * ShenandoahAllocationThreshold / 100;
 
-  double last_gc_time = _last_cycle_end - _cycle_start;
-  double last_check_time = os::elapsedTime() - _cycle_start;
-  const int duty_threshold = ShenandoahDutyCycleLimit;
+  double gc_time, mutator_time;
+  ShenandoahMmuTracker::fetch_cpu_times(gc_time, mutator_time);
+  double cpu_share = gc_time / os::elapsedTime() * 100;
 
-  double duty_cycle = last_gc_time / last_check_time * 100;
-  if (bytes_allocated > alloc_threshold && duty_cycle < duty_threshold) {
-    log_trigger("Footprint. %3.1f%% duty cycle, allocated %zuM",
-                duty_cycle, bytes_allocated / M);
+  if (bytes_allocated > alloc_threshold && cpu_share < ShenandoahProactiveCPULimit) {
+    log_trigger("Footprint. %3.1f%% CPU GC usage, allocated %zuM",
+                cpu_share, bytes_allocated / M);
     accept_trigger();
     return true;
   }

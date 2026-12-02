@@ -243,7 +243,7 @@
           "size.")                                                          \
           range(0,100)                                                      \
                                                                             \
-  product(uintx, ShenandoahAllocationThreshold, 10, EXPERIMENTAL,           \
+  product(uintx, ShenandoahAllocationThreshold, 1, EXPERIMENTAL,            \
           "How many bytes may be allocated since the last GC cycle started "\
           "before some heuristics trigger the collection. In percents of "  \
           "(soft) max heap size. Set to zero to effectively disable.")      \
@@ -292,10 +292,10 @@
           "Heuristics may trigger collections more frequently. Time is in " \
           "milliseconds. Setting this to 0 disables the feature.")          \
                                                                             \
-  product(int, ShenandoahDutyCycleLimit, 10, EXPERIMENTAL,                  \
-          "Limit the GC duty cycle by this value. Measured in percents. "   \
-          "Affects behavior when GC when GC is not under duress.")          \
-          range(0, 100)                                                     \
+  product(int, ShenandoahProactiveCPULimit, 10, EXPERIMENTAL,               \
+          "When GC is not under duress, allow GC to take this much CPU "    \
+          "to maintain good footprint. Measured in percents of CPU cores.") \
+          range(0, INT_MAX)                                                 \
                                                                             \
   product(bool, ShenandoahAlwaysClearSoftRefs, false, EXPERIMENTAL,         \
           "Unconditionally clear soft references, instead of using any "    \

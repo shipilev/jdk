@@ -41,7 +41,7 @@ void ShenandoahCompactHeuristics::configure() {
   SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahUncommitDelay,        1000);
   SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahGuaranteedGCInterval, 30000);
   SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahGarbageThreshold,     10);
-  SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahDutyCycleLimit,       5);
+  SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahProactiveCPULimit,    100);
 }
 
 ShenandoahCompactHeuristics::ShenandoahCompactHeuristics(ShenandoahSpaceInfo* space_info) :

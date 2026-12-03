@@ -307,8 +307,10 @@ public:
   DEBUG_ONLY(static void assert_humongous_mark_consistency(ShenandoahHeapRegion* region));
 
 private:
-  // for allocation threshold trigger
+  // For footprint triggers
   size_t _bytes_used_at_end_of_gc;
+  double _gc_cpu_at_cycle_start;
+  double _last_cycle_gc_cpu;
 };
 
 #endif // SHARE_GC_SHENANDOAH_HEURISTICS_SHENANDOAHHEURISTICS_HPP

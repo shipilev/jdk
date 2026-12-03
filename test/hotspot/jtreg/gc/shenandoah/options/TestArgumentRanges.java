@@ -39,7 +39,6 @@ public class TestArgumentRanges {
     public static void main(String[] args) throws Exception {
         testRange("ShenandoahGarbageThreshold", 0, 100);
         testRange("ShenandoahMinFreeThreshold", 0, 100);
-        testRange("ShenandoahAllocationThreshold", 0, 100);
         testHeuristics();
     }
 

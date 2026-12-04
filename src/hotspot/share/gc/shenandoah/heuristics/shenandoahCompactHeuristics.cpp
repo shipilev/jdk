@@ -42,7 +42,6 @@ void ShenandoahCompactHeuristics::configure() {
   SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahGuaranteedGCInterval, 30000);
   SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahGarbageThreshold,     10);
   SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahProactiveCPULimit,    100);
-  SHENANDOAH_ERGO_OVERRIDE_DEFAULT(ShenandoahProactiveAllocLimit,  10);
 }
 
 ShenandoahCompactHeuristics::ShenandoahCompactHeuristics(ShenandoahSpaceInfo* space_info) :
@@ -57,10 +56,6 @@ bool ShenandoahCompactHeuristics::should_start_gc() {
   const size_t available = _space_info->soft_mutator_available();
 
   if (trigger_min_free_threshold(available, capacity)) {
-    return true;
-  }
-
-  if (trigger_footprint(used, capacity)) {
     return true;
   }
 

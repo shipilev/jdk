@@ -83,10 +83,7 @@ ShenandoahHeuristics::ShenandoahHeuristics(ShenandoahSpaceInfo* space_info) :
   _cycle_start(os::elapsedTime()),
   _last_cycle_end(0),
   _gc_times_learned(0),
-  _gc_time_penalties(0),
-  _bytes_used_at_end_of_gc(0),
-  _gc_cpu_at_cycle_start(0),
-  _last_cycle_gc_cpu(0)
+  _gc_time_penalties(0)
 {
   size_t num_regions = ShenandoahHeap::heap()->num_regions();
   assert(num_regions > 0, "Sanity");
@@ -188,22 +185,14 @@ void ShenandoahHeuristics::start_idle_span() {
 
 void ShenandoahHeuristics::record_cycle_start() {
   _cycle_start = os::elapsedTime();
-  double mutator_cpu;
-  ShenandoahMmuTracker::fetch_cpu_times(_gc_cpu_at_cycle_start, mutator_cpu);
   cancel_trigger_request();
   log_debug(gc, ergo)("Declined trigger count at start: %zu", _declined_trigger_count.load_relaxed());
 }
 
 void ShenandoahHeuristics::record_cycle_end() {
-  ShenandoahHeap* heap = ShenandoahHeap::heap();
-
   _last_cycle_end = os::elapsedTime();
-  _bytes_used_at_end_of_gc = heap->used();
 
-  double gc_cpu, mutator_cpu;
-  ShenandoahMmuTracker::fetch_cpu_times(gc_cpu, mutator_cpu);
-  _last_cycle_gc_cpu = gc_cpu > _gc_cpu_at_cycle_start ? gc_cpu - _gc_cpu_at_cycle_start : 0;
-
+  ShenandoahHeap* heap = ShenandoahHeap::heap();
   if (!heap->mode()->is_generational()) {
     const size_t available = _space_info->soft_mutator_available();
     heap->alloc_rate().update_minimum_sample_size(available);
@@ -326,32 +315,6 @@ void ShenandoahHeuristics::assert_humongous_mark_consistency(ShenandoahHeapRegio
          BOOL_TO_STR(reg_live), BOOL_TO_STR(bm_live), region->get_live_data_words());
 }
 #endif
-
-bool ShenandoahHeuristics::trigger_footprint(const size_t used, const size_t capacity) {
-  if (ShenandoahProactiveCPULimit == 0) {
-    // Trigger is disabled
-    return false;
-  }
-
-  // Allow the cycle to trigger only when we have allocated enough over previous live.
-  // This avoids unproductive GC cycles, even when CPU gate accepts them.
-  const size_t bytes_allocated = used > _bytes_used_at_end_of_gc ? used - _bytes_used_at_end_of_gc : 0;
-  const size_t bytes_live = _bytes_used_at_end_of_gc > 0 ? _bytes_used_at_end_of_gc : capacity;
-  const size_t min_allocated = bytes_live * (100 + ShenandoahProactiveAllocLimit) / 100;
-
-  // Look at CPU share since the last start.
-  const double epoch = os::elapsedTime() - _cycle_start;
-  const double cpu_share = (epoch > 0) ? _last_cycle_gc_cpu / epoch * 100 : 100;
-  const double max_cpu_share = ShenandoahProactiveCPULimit;
-
-  if (bytes_allocated > min_allocated && cpu_share < max_cpu_share) {
-    log_trigger("Footprint. %3.1f%% CPU share, %zuM allocated, %zuM live",
-                cpu_share, bytes_allocated / M, bytes_live / M);
-    accept_trigger();
-    return true;
-  }
-  return false;
-}
 
 bool ShenandoahHeuristics::trigger_min_free_threshold(const size_t available, const size_t capacity) {
   const size_t min_threshold = capacity / 100 * ShenandoahMinFreeThreshold;

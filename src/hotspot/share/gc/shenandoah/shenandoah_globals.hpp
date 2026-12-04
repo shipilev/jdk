@@ -286,15 +286,9 @@
           "Heuristics may trigger collections more frequently. Time is in " \
           "milliseconds. Setting this to 0 disables the feature.")          \
                                                                             \
-  product(int, ShenandoahProactiveCPULimit, 50, EXPERIMENTAL,               \
+  product(int, ShenandoahProactiveCPULimit, 10, EXPERIMENTAL,               \
           "When GC is not under duress, allow GC to take this much CPU "    \
           "to maintain good footprint. Measured in percents of CPU cores.") \
-          range(0, INT_MAX)                                                 \
-                                                                            \
-  product(int, ShenandoahProactiveAllocLimit, 30, EXPERIMENTAL,             \
-          "When GC is not under duress, allow application to allocate this "\
-          "much memory before considering a proactive GC cycle to maintain "\
-          "good footprint. Measured in percents of live data.")             \
           range(0, INT_MAX)                                                 \
                                                                             \
   product(bool, ShenandoahAlwaysClearSoftRefs, false, EXPERIMENTAL,         \

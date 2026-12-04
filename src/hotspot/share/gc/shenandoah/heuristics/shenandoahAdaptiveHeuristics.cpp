@@ -225,10 +225,6 @@ bool ShenandoahAdaptiveHeuristics::should_start_gc() {
 
   _last_trigger = OTHER;
 
-  if (trigger_footprint(used, capacity)) {
-    return true;
-  }
-
   if (trigger_min_free_threshold(available, capacity)) {
     return true;
   }

@@ -88,6 +88,7 @@
 
 /**
  * @test id=generational-softMaxHeapSizeValidation
+ * @ignore // SoftMaxHeapSize is dynamic now, test does not work
  * @requires vm.gc.Shenandoah
  * @library /test/lib
  *

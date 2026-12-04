@@ -86,6 +86,11 @@ void ShenandoahArguments::initialize() {
     FLAG_SET_DEFAULT(GCPauseIntervalMillis, 5000);
   }
 
+  // Start very low
+  if (ShenandoahProactiveCPULimit > 0) {
+    FLAG_SET_ERGO_IF_DEFAULT(SoftMaxHeapSize, MAX2(MinHeapSize, MaxHeapSize * 10 / 100));
+  }
+
   // Set up default number of concurrent threads. We want to have cycles complete fast
   // enough, but we also do not want to steal too much CPU from the concurrently running
   // application. Using 1/4 of available threads for concurrent GC seems a good

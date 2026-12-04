@@ -1748,6 +1748,51 @@ void ShenandoahHeap::on_cycle_end(ShenandoahGeneration* generation) {
   }
 
   set_gc_cause(GCCause::_no_gc);
+
+  static TruncatedSeq cpu_share_seq(5);
+
+  static double last_cycle_end = 0.0;
+  static double last_cycle_gc_cpu = 0.0;
+
+  double prev_cycle_end = last_cycle_end;
+  last_cycle_end = os::elapsedTime();
+
+  double gc_cpu, mutator_cpu;
+  ShenandoahMmuTracker::fetch_cpu_times(gc_cpu, mutator_cpu);
+  double prev_cycle_gc_cpu = last_cycle_gc_cpu;
+  last_cycle_gc_cpu = gc_cpu;
+
+  if (ShenandoahProactiveCPULimit > 0) {
+    const double epoch = os::elapsedTime() - prev_cycle_end;
+    const double cur_cycle_gc_cpu = gc_cpu > prev_cycle_gc_cpu ? gc_cpu - prev_cycle_gc_cpu : 0;
+    cpu_share_seq.add((epoch > 0) ? cur_cycle_gc_cpu / epoch * 100 : 100);
+    const double cpu_share = cpu_share_seq.davg();
+
+    const double max_cpu_share = ShenandoahProactiveCPULimit;
+
+    double off = (cpu_share - max_cpu_share);
+    if (ABS(off) < 1) {
+      log_info(gc)("Adaptive Heap Sizing: %.2f%% CPU share, no adjustment is needed", cpu_share);
+    } else if (off > 0) {
+      // Over target, give more heap.
+      size_t new_val = MIN2<size_t>(SoftMaxHeapSize * 1.2, MaxHeapSize);
+      if (SoftMaxHeapSize < new_val) {
+        log_info(gc)("Adaptive Heap Sizing: %.2f%% CPU share, over target, %zuM -> %zuM", cpu_share, SoftMaxHeapSize/M, new_val/M);
+        SoftMaxHeapSize = new_val;
+      } else {
+        log_info(gc)("Adaptive Heap Sizing: %.2f%% CPU share, over target, %zuM at limit", cpu_share, SoftMaxHeapSize/M);
+      }
+    } else {
+      // Under target, retract target. Do not retract too low.
+      size_t new_val = MAX2<size_t>(SoftMaxHeapSize * 0.9, MIN2<size_t>(used() * 3, MaxHeapSize));
+      if (SoftMaxHeapSize > new_val) {
+        log_info(gc)("Adaptive Heap Sizing: %.2f%% CPU share, under target, %zuM -> %zuM", cpu_share, SoftMaxHeapSize/M, new_val/M);
+        SoftMaxHeapSize = new_val;
+      } else {
+        log_info(gc)("Adaptive Heap Sizing: %.2f%% CPU share, under target, %zuM at limit", cpu_share, SoftMaxHeapSize/M);
+      }
+    }
+  }
 }
 
 void ShenandoahHeap::verify(VerifyOption vo) {

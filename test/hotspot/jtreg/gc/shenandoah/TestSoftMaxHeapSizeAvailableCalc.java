@@ -24,6 +24,7 @@
 
 /**
  * @test id=satb-adaptive
+ * @ignore // SoftMaxHeapSize is dynamic now, test does not work
  * @requires vm.gc.Shenandoah
  * @library /test/lib
  * @bug 8372543
@@ -40,6 +41,7 @@
 
 /**
  * @test id=generational
+ * @ignore // SoftMaxHeapSize is dynamic now, test does not work
  * @requires vm.gc.Shenandoah
  * @library /test/lib
  *

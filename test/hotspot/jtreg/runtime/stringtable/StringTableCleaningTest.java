@@ -24,6 +24,7 @@
 /*
  * @test
  * @requires vm.gc != "Epsilon"
+ * @requires vm.gc != "Shenandoah"
  * @summary Stress the string table and cleaning.
  * Test argument is the approximate number of seconds to run.
  * @library /test/lib

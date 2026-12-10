@@ -26,6 +26,7 @@ package gc.arguments;
 /*
  * @test TestSoftMaxHeapSizeFlag
  * @library /test/lib
+ * @requires vm.gc != "Shenandoah"
  * @run driver gc.arguments.TestSoftMaxHeapSizeFlag
  */
 

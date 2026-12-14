@@ -77,7 +77,11 @@ ShenandoahHeapRegion::ShenandoahHeapRegion(HeapWord* start, size_t index, bool c
   _update_watermark(start),
   _top(start),
   _live_data_explicit(0),
-  _live_data_implicit(0)
+  _live_data_implicit(0),
+  _tlab_allocs(0),
+  _gclab_allocs(0),
+  _plab_allocs(0),
+  _recycling(false)
 {
   assert(Universe::on_page_boundary(_bottom) && Universe::on_page_boundary(_end),
          "invalid space boundaries");

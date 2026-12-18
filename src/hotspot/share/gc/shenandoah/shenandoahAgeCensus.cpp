@@ -159,7 +159,7 @@ void ShenandoahAgeCensus::update_tenuring_threshold() {
   _tenuring_threshold[_epoch] = tt;
 
   print();
-  log_info(gc, age)("New tenuring threshold %zu (min %zu, max %zu)",
+  log_info(gc, ergo)("New tenuring threshold %zu (min %zu, max %zu)",
     (uintx) _tenuring_threshold[_epoch], ShenandoahGenerationalMinTenuringAge, ShenandoahGenerationalMaxTenuringAge);
 }
 
@@ -249,8 +249,7 @@ double ShenandoahAgeCensus::mortality_rate(size_t prev_pop, size_t cur_pop) {
 }
 
 void ShenandoahAgeCensus::print() {
-
-  const LogTarget(Debug, gc, age) lt;
+  const LogTarget(Info, gc, ergo) lt;
   if (!lt.is_enabled()) {
     return;
   }
@@ -268,18 +267,15 @@ void ShenandoahAgeCensus::print() {
 
   const uint tt = tenuring_threshold();
 
+  ls.print_cr("Age Table:");
+  ls.print_cr(" %10s %11s %11s %10s", "Age", "Prev pop", "Cur pop", "Mort");
   for (uint i = 1; i < MAX_COHORTS; i++) {
     const size_t prev_pop = prev_pv->sizes[i-1];  // (i-1) OK because i >= 1
     const size_t cur_pop  = cur_pv->sizes[i];
     const double mr = mortality_rate(prev_pop, cur_pop);
-    // Suppress printing when everything is zero
-    if (prev_pop + cur_pop > 0) {
-      ls.print_cr(" - age %3u: prev %10zu bytes, curr %10zu bytes, mortality %.2f ",
-         i, prev_pop * oopSize, cur_pop * oopSize, mr);
-    }
+    ls.print_cr(" %10u %10zuK %10zuK %10.2f", i, prev_pop * oopSize / K, cur_pop * oopSize /K, mr);
     if (i == tt) {
-      // Underline the cohort for tenuring threshold (if < MAX_COHORTS)
-      ls.print_cr("----------------------------------------------------------------------------");
+      ls.print_cr("............. tenuring threshold .............");
     }
   }
 }

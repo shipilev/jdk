@@ -169,16 +169,7 @@ void ShenandoahMark::count_liveness(ShenandoahLiveData* live_data, oop obj, Klas
   if (!region->is_humongous_start()) {
     assert(!region->is_humongous(), "Cannot have continuations here");
     assert(region->is_affiliated(), "Do not count live data within Free Regular Region %zu", region_idx);
-    ShenandoahLiveData cur = live_data[region_idx];
-    size_t new_val = size + cur;
-    if (new_val >= SHENANDOAH_LIVEDATA_MAX) {
-      // overflow, flush to region data
-      region->increase_live_data_gc_words(new_val);
-      live_data[region_idx] = 0;
-    } else {
-      // still good, remember in locals
-      live_data[region_idx] = (ShenandoahLiveData) new_val;
-    }
+    live_data[region_idx] += size;
   } else {
     shenandoah_assert_in_correct_region(nullptr, obj);
     size_t num_regions = ShenandoahHeapRegion::required_regions(size * HeapWordSize);

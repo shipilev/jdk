@@ -214,6 +214,7 @@ jint ShenandoahHeap::initialize() {
   size_t heap_page_size   = UseLargePages ? os::large_page_size() : os::vm_page_size();
   size_t bitmap_page_size = UseLargePages ? os::large_page_size() : os::vm_page_size();
   size_t region_page_size = UseLargePages ? os::large_page_size() : os::vm_page_size();
+  size_t liveness_page_size = UseLargePages ? os::large_page_size() : os::vm_page_size();
 
   //
   // Reserve and commit memory for heap
@@ -478,12 +479,22 @@ jint ShenandoahHeap::initialize() {
   //
   // Initialize the rest of GC subsystems
   //
-
-  _liveness_cache = NEW_C_HEAP_ARRAY(ShenandoahLiveData*, _max_workers, mtGC);
-  for (uint worker = 0; worker < _max_workers; worker++) {
-    _liveness_cache[worker] = NEW_C_HEAP_ARRAY(ShenandoahLiveData, _num_regions, mtGC);
-    Copy::fill_to_bytes(_liveness_cache[worker], _num_regions * sizeof(ShenandoahLiveData));
+  _liveness_cache_per_worker = round_up_power_of_2(_num_regions * sizeof(ShenandoahLiveData));
+  size_t liveness_cache_size_orig = _max_workers * _liveness_cache_per_worker;
+  size_t liveness_cache_storage_size = align_up(liveness_cache_size_orig,
+                                                MAX2(liveness_page_size, os::vm_allocation_granularity()));
+  ReservedSpace liveness_cache_storage = reserve(liveness_cache_storage_size, liveness_page_size);
+  os::trace_page_sizes_for_requested_size("Liveness Cache Storage",
+                                          liveness_cache_size_orig, liveness_page_size,
+                                          liveness_cache_storage.base(),
+                                          liveness_cache_storage.size(),
+                                          liveness_cache_storage.page_size());
+  MemTracker::record_virtual_memory_tag(liveness_cache_storage, mtGC);
+  if (!liveness_cache_storage.special()) {
+    os::commit_memory_or_exit(liveness_cache_storage.base(), liveness_cache_storage_size, liveness_page_size, false,
+                              "Cannot commit liveness cache memory");
   }
+  _liveness_cache = liveness_cache_storage.base();
 
   // There should probably be Shenandoah-specific options for these,
   // just as there are G1-specific options.
@@ -587,6 +598,7 @@ ShenandoahHeap::ShenandoahHeap() :
   _bitmap_region_special(false),
   _aux_bitmap_region_special(false),
   _liveness_cache(nullptr),
+  _liveness_cache_per_worker(0),
   _collection_set(nullptr),
   _evac_tracker(new ShenandoahEvacuationTracker()),
   _injected_pin_count(0)
@@ -2743,21 +2755,23 @@ bool ShenandoahRegionIterator::has_next() const {
   return _index.load_relaxed() < _heap->num_regions();
 }
 
-ShenandoahLiveData* ShenandoahHeap::get_liveness_cache(uint worker_id) {
-#ifdef ASSERT
-  assert(_liveness_cache != nullptr, "sanity");
+ShenandoahLiveData* ShenandoahHeap::get_liveness_cache(uint worker_id, bool expect_empty) {
   assert(worker_id < _max_workers, "sanity");
-  for (uint i = 0; i < num_regions(); i++) {
-    assert(_liveness_cache[worker_id][i] == 0, "liveness cache should be empty");
+  assert(_liveness_cache != nullptr, "sanity");
+  ShenandoahLiveData* ld = reinterpret_cast<ShenandoahLiveData*>(_liveness_cache + worker_id * _liveness_cache_per_worker);
+#ifdef ASSERT
+  if (expect_empty) {
+    for (uint i = 0; i < num_regions(); i++) {
+      assert(ld[i] == 0, "liveness cache should be empty");
+    }
   }
 #endif
-  return _liveness_cache[worker_id];
+  return ld;
 }
 
 void ShenandoahHeap::flush_liveness_cache(uint worker_id) {
-  assert(worker_id < _max_workers, "sanity");
   assert(_liveness_cache != nullptr, "sanity");
-  ShenandoahLiveData* ld = _liveness_cache[worker_id];
+  ShenandoahLiveData* ld = get_liveness_cache(worker_id, /* expect_empty = */ false);
   for (uint i = 0; i < num_regions(); i++) {
     ShenandoahLiveData live = ld[i];
     if (live > 0) {

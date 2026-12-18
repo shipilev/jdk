@@ -74,15 +74,7 @@ class ShenandoahVerifier;
 class ShenandoahWorkerThreads;
 class VMStructs;
 
-// Used for buffering per-region liveness data.
-// Needed since ShenandoahHeapRegion uses atomics to update liveness.
-// The ShenandoahHeap array has max-workers elements, each of which is an array of
-// uint16_t * max_regions. The choice of uint16_t is not accidental:
-// there is a tradeoff between static/dynamic footprint that translates
-// into cache pressure (which is already high during marking), and
-// too many atomic updates. uint32_t is too large, uint8_t is too small.
-typedef uint16_t ShenandoahLiveData;
-#define SHENANDOAH_LIVEDATA_MAX ((ShenandoahLiveData)-1)
+typedef uint32_t ShenandoahLiveData;
 
 class ShenandoahRegionIterator : public StackObj {
 private:
@@ -770,7 +762,8 @@ private:
   bool _bitmap_region_special;
   bool _aux_bitmap_region_special;
 
-  ShenandoahLiveData** _liveness_cache;
+  char* _liveness_cache;
+  size_t _liveness_cache_per_worker;
 
 public:
   // Return the marking context regardless of the completeness status.
@@ -799,7 +792,7 @@ public:
 #endif
 
   // Liveness caching support
-  ShenandoahLiveData* get_liveness_cache(uint worker_id);
+  ShenandoahLiveData* get_liveness_cache(uint worker_id, bool expect_empty = true);
   void flush_liveness_cache(uint worker_id);
 
   size_t pretouch_heap_page_size() { return _pretouch_heap_page_size; }

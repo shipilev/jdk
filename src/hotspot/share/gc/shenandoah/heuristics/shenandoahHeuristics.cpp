@@ -347,7 +347,7 @@ bool ShenandoahHeuristics::trigger_proactive(const size_t used, const size_t cap
   // We use the allocation amount to guess whether we would have a good progress.
   const size_t bytes_allocated = used > _bytes_used_at_end_of_gc ? used - _bytes_used_at_end_of_gc : 0;
   const size_t bytes_live = _bytes_used_at_end_of_gc > 0 ? _bytes_used_at_end_of_gc : capacity;
-  const size_t min_allocated = bytes_live * (100 + ShenandoahProactiveAllocLimit) / 100;
+  const size_t min_allocated = bytes_live * ShenandoahProactiveAllocLimit / 100;
   if (bytes_allocated < min_allocated) {
     return false;
   }

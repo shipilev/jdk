@@ -291,7 +291,7 @@
           "this long to maintain good footprint. Measured in milliseconds.")\
           range(0, INT_MAX)                                                 \
                                                                             \
-  product(int, ShenandoahProactiveCPULimit, 10, EXPERIMENTAL,               \
+  product(int, ShenandoahProactiveCPULimit, 30, EXPERIMENTAL,               \
           "When GC is not under duress, allow GC to take this much CPU "    \
           "to maintain good footprint. Measured in percents of CPU cores.") \
           range(0, INT_MAX)                                                 \
